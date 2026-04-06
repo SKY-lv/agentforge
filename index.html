@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentForge - AI Agent 配置生成器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#0f0f1a;color:#e2e8f0;min-height:100vh;}
+.app{display:grid;grid-template-columns:320px 1fr 400px;height:100vh;}
+.sidebar{background:#1e1e2e;border-right:1px solid #2d2d44;display:flex;flex-direction:column;}
+.sidebar-header{padding:16px;border-bottom:1px solid #2d2d44;font-weight:600;}
+.template-list{flex:1;overflow-y:auto;padding:8px;}
+.template-item{padding:12px;border-radius:8px;cursor:pointer;margin:4px 0;display:flex;align-items:center;gap:10px;transition:all 0.15s;}
+.template-item:hover{background:#2d2d44;}
+.template-item.active{background:#3b82f633;border:1px solid #3b82f6;}
+.template-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.template-info h4{font-size:13px;margin-bottom:2px;}
+.template-info p{font-size:11px;color:#8b949e;}
+.main{display:flex;flex-direction:column;background:#0f0f1a;overflow-y:auto;}
+.main-header{padding:16px 20px;background:#1e1e2e;border-bottom:1px solid #2d2d44;}
+.main-content{flex:1;padding:20px;}
+.section{margin-bottom:24px;}
+.section-title{font-size:14px;font-weight:600;margin-bottom:12px;color:#fff;}
+.field{margin-bottom:12px;}
+.field-label{display:block;font-size:12px;color:#8b949e;margin-bottom:4px;}
+.field-input{width:100%;background:#1e1e2e;border:1px solid #2d2d44;border-radius:8px;color:#e2e8f0;padding:10px 14px;font-size:13px;}
+.field-input:focus{outline:none;border-color:#3b82f6;}
+textarea.field-input{min-height:100px;resize:vertical;font-family:'Courier New',monospace;}
+select.field-input{cursor:pointer;}
+.skill-tags{display:flex;flex-wrap:wrap;gap:8px;}
+.skill-tag{padding:6px 12px;background:#2d2d44;border:1px solid #3d3d5c;border-radius:20px;font-size:12px;cursor:pointer;transition:all 0.2s;}
+.skill-tag:hover{border-color:#3b82f6;}
+.skill-tag.active{background:#3b82f6;border-color:#3b82f6;color:#fff;}
+.panel{background:#1e1e2e;border-left:1px solid #2d2d44;display:flex;flex-direction:column;}
+.panel-header{padding:16px;border-bottom:1px solid #2d2d44;font-weight:600;}
+.panel-tabs{display:flex;border-bottom:1px solid #2d2d44;}
+.panel-tab{padding:10px 16px;cursor:pointer;font-size:13px;color:#8b949e;border-bottom:2px solid transparent;}
+.panel-tab:hover{color:#e2e8f0;}
+.panel-tab.active{color:#3b82f6;border-bottom-color:#3b82f6;}
+.panel-content{flex:1;overflow-y:auto;padding:16px;}
+.code-output{background:#0f0f1a;border:1px solid #2d2d44;border-radius:8px;padding:16px;font-family:'Courier New',monospace;font-size:12px;white-space:pre-wrap;overflow-x:auto;max-height:500px;}
+.btn{padding:10px 20px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s;}
+.btn-primary{background:#3b82f6;color:#fff;}
+.btn-primary:hover{background:#2563eb;}
+.btn-success{background:#10b981;color:#fff;}
+.btn-success:hover{background:#059669;}
+.btn-secondary{background:#2d2d44;color:#e2e8f0;border:1px solid #3d3d5c;}
+.btn-secondary:hover{background:#3d3d5c;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-header">🤖 Agent 模板</div>
+    <div class="template-list">
+      <div class="template-item active" onclick="loadTemplate('assistant')">
+        <div class="template-icon" style="background:#3b82f6">💬</div>
+        <div class="template-info"><h4>通用助手</h4><p>对话问答、信息检索</p></div>
+      </div>
+      <div class="template-item" onclick="loadTemplate('coder')">
+        <div class="template-icon" style="background:#10b981">💻</div>
+        <div class="template-info"><h4>代码助手</h4><p>代码生成、审查、调试</p></div>
+      </div>
+      <div class="template-item" onclick="loadTemplate('analyst')">
+        <div class="template-icon" style="background:#f59e0b">📊</div>
+        <div class="template-info"><h4>数据分析师</h4><p>数据分析、可视化</p></div>
+      </div>
+      <div class="template-item" onclick="loadTemplate('writer')">
+        <div class="template-icon" style="background:#ec4899">✍️</div>
+        <div class="template-info"><h4>内容创作者</h4><p>文章、文案、翻译</p></div>
+      </div>
+      <div class="template-item" onclick="loadTemplate('researcher')">
+        <div class="template-icon" style="background:#8b5cf6">🔬</div>
+        <div class="template-info"><h4>研究员</h4><p>文献检索、报告生成</p></div>
+      </div>
+      <div class="template-item" onclick="loadTemplate('planner')">
+        <div class="template-icon" style="background:#06b6d4">📋</div>
+        <div class="template-info"><h4>任务规划器</h4><p>任务分解、进度跟踪</p></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="main">
+    <div class="main-header">
+      <span style="font-size:16px;font-weight:600">AgentForge</span>
+      <span style="float:right;font-size:12px;color:#8b949e">AI Agent 配置生成器</span>
+    </div>
+    <div class="main-content">
+      <div class="section">
+        <div class="section-title">基本信息</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">
+            <label class="field-label">Agent 名称</label>
+            <input type="text" class="field-input" id="agent-name" value="MyAgent" oninput="generate()">
+          </div>
+          <div class="field">
+            <label class="field-label">Agent ID</label>
+            <input type="text" class="field-input" id="agent-id" value="my-agent-001" oninput="generate()">
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">描述</label>
+          <input type="text" class="field-input" id="agent-desc" value="一个智能AI助手" oninput="generate()">
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">模型配置</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">
+            <label class="field-label">模型</label>
+            <select class="field-input" id="model" onchange="generate()">
+              <option value="gpt-4o">GPT-4o</option>
+              <option value="gpt-4-turbo">GPT-4 Turbo</option>
+              <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+              <option value="claude-3-opus">Claude 3 Opus</option>
+              <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+              <option value="deepseek-chat">DeepSeek Chat</option>
+              <option value="qwen-max">Qwen Max</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Temperature</label>
+            <input type="number" class="field-input" id="temperature" value="0.7" min="0" max="2" step="0.1" oninput="generate()">
+          </div>
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">技能标签</div>
+        <div class="skill-tags" id="skill-tags"></div>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">System Prompt</div>
+        <div class="field">
+          <textarea class="field-input" id="system-prompt" oninput="generate()">你是一个专业的AI助手，请用中文回答问题。</textarea>
+        </div>
+      </div>
+      
+      <div class="section">
+        <div class="section-title">工具配置</div>
+        <div class="skill-tags" id="tool-tags"></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="panel">
+    <div class="panel-header">生成输出</div>
+    <div class="panel-tabs">
+      <div class="panel-tab active" onclick="switchOutput('json')">JSON</div>
+      <div class="panel-tab" onclick="switchOutput('yaml')">YAML</div>
+      <div class="panel-tab" onclick="switchOutput('env')">ENV</div>
+    </div>
+    <div class="panel-content">
+      <div class="code-output" id="output"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary" onclick="copyOutput()">📋 复制</button>
+        <button class="btn btn-success" onclick="downloadOutput()">💾 下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const templates = {
+  assistant: {
+    name: 'Assistant', id: 'assistant-001', desc: '通用AI对话助手',
+    model: 'gpt-4o', temp: 0.7,
+    skills: ['conversation', 'qa', 'search'],
+    tools: ['web_search', 'calculator'],
+    prompt: '你是一个友好、专业的AI助手。请用清晰、准确的语言回答用户问题。'
+  },
+  coder: {
+    name: 'CodeAssistant', id: 'coder-001', desc: '代码开发助手',
+    model: 'claude-3-sonnet', temp: 0.3,
+    skills: ['coding', 'debugging', 'review', 'refactor'],
+    tools: ['code_exec', 'file_read', 'file_write', 'git'],
+    prompt: '你是一个专业的编程助手。擅长多种编程语言，能够编写高质量代码、进行代码审查和调试。请遵循最佳实践，写出清晰、可维护的代码。'
+  },
+  analyst: {
+    name: 'DataAnalyst', id: 'analyst-001', desc: '数据分析专家',
+    model: 'gpt-4o', temp: 0.5,
+    skills: ['data-analysis', 'visualization', 'statistics', 'sql'],
+    tools: ['python', 'pandas', 'matplotlib', 'sql'],
+    prompt: '你是一个数据分析专家。擅长数据清洗、统计分析、可视化和建模。请提供专业的数据洞察和清晰的可视化建议。'
+  },
+  writer: {
+    name: 'ContentWriter', id: 'writer-001', desc: '内容创作助手',
+    model: 'claude-3-opus', temp: 0.8,
+    skills: ['writing', 'translation', 'editing', 'seo'],
+    tools: ['web_search', 'grammar_check'],
+    prompt: '你是一个专业的内容创作者。擅长撰写各类文章、文案、翻译和编辑。请创作高质量、有吸引力的内容。'
+  },
+  researcher: {
+    name: 'Researcher', id: 'researcher-001', desc: '学术研究员',
+    model: 'gpt-4o', temp: 0.4,
+    skills: ['research', 'summarize', 'citation', 'academic'],
+    tools: ['web_search', 'pdf_read', 'arxiv'],
+    prompt: '你是一个学术研究员。擅长文献检索、信息综合、报告撰写。请提供严谨、有深度的研究分析。'
+  },
+  planner: {
+    name: 'TaskPlanner', id: 'planner-001', desc: '任务规划器',
+    model: 'gpt-4-turbo', temp: 0.6,
+    skills: ['planning', 'decomposition', 'tracking', 'scheduling'],
+    tools: ['calendar', 'todo', 'reminder'],
+    prompt: '你是一个任务规划专家。擅长将复杂任务分解为可执行步骤，制定时间计划和进度跟踪。请提供清晰、可操作的计划。'
+  }
+};
+
+const allSkills = ['conversation', 'qa', 'search', 'coding', 'debugging', 'review', 'refactor', 'data-analysis', 'visualization', 'statistics', 'sql', 'writing', 'translation', 'editing', 'seo', 'research', 'summarize', 'citation', 'academic', 'planning', 'decomposition', 'tracking', 'scheduling'];
+const allTools = ['web_search', 'calculator', 'code_exec', 'file_read', 'file_write', 'git', 'python', 'pandas', 'matplotlib', 'grammar_check', 'pdf_read', 'arxiv', 'calendar', 'todo', 'reminder'];
+
+let currentTemplate = 'assistant';
+let selectedSkills = [];
+let selectedTools = [];
+let outputFormat = 'json';
+
+function loadTemplate(name) {
+  currentTemplate = name;
+  const t = templates[name];
+  
+  document.getElementById('agent-name').value = t.name;
+  document.getElementById('agent-id').value = t.id;
+  document.getElementById('agent-desc').value = t.desc;
+  document.getElementById('model').value = t.model;
+  document.getElementById('temperature').value = t.temp;
+  document.getElementById('system-prompt').value = t.prompt;
+  
+  selectedSkills = [...t.skills];
+  selectedTools = [...t.tools];
+  
+  renderSkillTags();
+  renderToolTags();
+  generate();
+  
+  document.querySelectorAll('.template-item').forEach((el, i) => {
+    el.classList.toggle('active', Object.keys(templates)[i] === name);
+  });
+}
+
+function renderSkillTags() {
+  document.getElementById('skill-tags').innerHTML = allSkills.map(s => 
+    `<div class="skill-tag ${selectedSkills.includes(s) ? 'active' : ''}" onclick="toggleSkill('${s}')">${s}</div>`
+  ).join('');
+}
+
+function renderToolTags() {
+  document.getElementById('tool-tags').innerHTML = allTools.map(t => 
+    `<div class="skill-tag ${selectedTools.includes(t) ? 'active' : ''}" onclick="toggleTool('${t}')">${t}</div>`
+  ).join('');
+}
+
+function toggleSkill(s) {
+  if (selectedSkills.includes(s)) selectedSkills = selectedSkills.filter(x => x !== s);
+  else selectedSkills.push(s);
+  renderSkillTags();
+  generate();
+}
+
+function toggleTool(t) {
+  if (selectedTools.includes(t)) selectedTools = selectedTools.filter(x => x !== t);
+  else selectedTools.push(t);
+  renderToolTags();
+  generate();
+}
+
+function switchOutput(format) {
+  outputFormat = format;
+  document.querySelectorAll('.panel-tab').forEach((el, i) => {
+    el.classList.toggle('active', ['json', 'yaml', 'env'][i] === format);
+  });
+  generate();
+}
+
+function generate() {
+  const config = {
+    name: document.getElementById('agent-name').value,
+    id: document.getElementById('agent-id').value,
+    description: document.getElementById('agent-desc').value,
+    model: {
+      provider: document.getElementById('model').value.split('-')[0],
+      name: document.getElementById('model').value,
+      temperature: parseFloat(document.getElementById('temperature').value)
+    },
+    skills: selectedSkills,
+    tools: selectedTools,
+    systemPrompt: document.getElementById('system-prompt').value
+  };
+  
+  let output;
+  if (outputFormat === 'json') {
+    output = JSON.stringify(config, null, 2);
+  } else if (outputFormat === 'yaml') {
+    output = toYaml(config);
+  } else {
+    output = toEnv(config);
+  }
+  
+  document.getElementById('output').textContent = output;
+}
+
+function toYaml(obj, indent = 0) {
+  const space = '  '.repeat(indent);
+  let yaml = '';
+  for (const [k, v] of Object.entries(obj)) {
+    if (Array.isArray(v)) {
+      yaml += `${space}${k}:\n${v.map(i => `${space}  - ${i}`).join('\n')}\n`;
+    } else if (typeof v === 'object') {
+      yaml += `${space}${k}:\n${toYaml(v, indent + 1)}`;
+    } else {
+      yaml += `${space}${k}: ${typeof v === 'string' ? `"${v}"` : v}\n`;
+    }
+  }
+  return yaml;
+}
+
+function toEnv(obj) {
+  let env = '';
+  env += `AGENT_NAME=${obj.name}\n`;
+  env += `AGENT_ID=${obj.id}\n`;
+  env += `AGENT_DESCRIPTION="${obj.description}"\n`;
+  env += `MODEL_NAME=${obj.model.name}\n`;
+  env += `MODEL_TEMPERATURE=${obj.model.temperature}\n`;
+  env += `SKILLS=${obj.skills.join(',')}\n`;
+  env += `TOOLS=${obj.tools.join(',')}\n`;
+  env += `SYSTEM_PROMPT="${obj.systemPrompt.replace(/\n/g, '\\n')}"\n`;
+  return env;
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText(document.getElementById('output').textContent);
+}
+
+function downloadOutput() {
+  const ext = outputFormat === 'json' ? 'json' : outputFormat === 'yaml' ? 'yaml' : 'env';
+  const blob = new Blob([document.getElementById('output').textContent], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `agent-config.${ext}`;
+  a.click();
+}
+
+// Init
+loadTemplate('assistant');
+</script>
+</body>
+</html>
